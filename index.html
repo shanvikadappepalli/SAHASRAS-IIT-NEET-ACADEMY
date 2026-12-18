@@ -1,77 +1,193 @@
+HTML
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sahasras IIT Academy</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahasras IIT Academy - JEE Main</title>
 <style>
-body {
-  margin: 0;
-  font-family: Arial;
-  background: #f2f5fa;
-  text-align: center;
-}
-header {
-  background: #101b45;
-  color: white;
-  padding: 25px 10px;
-}
-h1 {font-size: 25px;}
-.container {padding: 20px;}
-.card {
-  background: white;
-  padding: 20px;
-  margin: 15px 0;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px #ccc;
-}
-button {
-  background: #1749a5;
-  color: white;
-  border: 0;
-  padding: 14px 25px;
-  border-radius: 8px;
-  font-size: 16px;
-  margin: 8px;
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#eef2f8;color:#17213b}
+header{background:#101b45;color:white;padding:18px;text-align:center}
+header h2{margin:5px}
+.container{max-width:800px;margin:auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+button{border:0;border-radius:7px;padding:12px 17px;background:#1749a5;color:white;font-size:15px;margin:5px;cursor:pointer}
+button:disabled{opacity:.4}
+input{margin:10px}
+.timer{font-size:22px;font-weight:bold;color:#d22}
+.subject{font-weight:bold;color:#1749a5}
+.option{display:block;padding:12px;margin:10px 0;border:1px solid #bbb;border-radius:8px}
+.option:has(input:checked){background:#e5efff;border-color:#1749a5}
+.palette{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.palette button{margin:0;padding:12px 5px}
+.answered{background:#15945b}
+.review{background:#e69a20}
+.hidden{display:none}
+.small{font-size:13px;color:#666}
 </style>
 </head>
 <body>
-
 <header>
-<h1>SAHASRAS IIT ACADEMY</h1>
-<p>JEE MAIN | JEE ADVANCED | NEET</p>
+<h2>SAHASRAS IIT ACADEMY</h2>
+<p>JEE MAIN ONLINE GRAND TEST</p>
 </header>
 
 <div class="container">
-
-<div class="card">
-<h2>Welcome Students!</h2>
-<p>Your Online Learning Platform</p>
+<div id="home" class="card">
+<h2>Welcome Student!</h2>
+<p>Examination: JEE Main</p>
+<p>Questions: 6 Demo Questions</p>
+<p>Duration: 180 Minutes</p>
+<p>Marking: +4 correct, -1 incorrect</p>
+<input id="student" placeholder="Enter Student Name" style="padding:12px;width:90%">
+<br>
+<button onclick="startTest()">START EXAM</button>
 </div>
 
+<div id="exam" class="hidden">
 <div class="card">
-<h2>Online Examinations</h2>
-
-<button onclick="alert('JEE Main Tests Coming Soon')">
-JEE MAIN
-</button>
-
-<button onclick="alert('JEE Advanced Tests Coming Soon')">
-JEE ADVANCED
-</button>
-
-<button onclick="alert('NEET Tests Coming Soon')">
-NEET
-</button>
-
+<div id="studentName"></div>
+<div class="timer" id="timer">180:00</div>
+<div class="small">Time Remaining</div>
 </div>
 
 <div class="card">
-<h2>Student Login</h2>
-<p>Login with Mobile Number & OTP</p>
+<div id="subject" class="subject"></div>
+<p id="number"></p>
+<h3 id="question"></h3>
+<div id="options"></div>
+<button onclick="clearAnswer()">Clear Response</button>
+<button onclick="markReview()">Mark for Review</button>
 </div>
 
+<div class="card">
+<button onclick="previous()">Previous</button>
+<button onclick="next()">Save & Next</button>
 </div>
+
+<div class="card">
+<h3>Question Palette</h3>
+<p class="small">Green = Answered | Orange = Review</p>
+<div class="palette" id="palette"></div>
+</div>
+<button style="background:#c62828;width:100%" onclick="submitTest()">SUBMIT EXAM</button>
+</div>
+
+<div id="result" class="card hidden">
+<h2>Examination Result</h2>
+<h1 id="score"></h1>
+<p id="correct"></p>
+<p id="wrong"></p>
+<p id="unanswered"></p>
+<p id="studentResult"></p>
+<button onclick="location.reload()">Back to Home</button>
+</div>
+</div>
+
+<script>
+const questions=[
+{ s:"Physics",q:"What is the SI unit of force?",o:["Joule","Newton","Watt","Pascal"],a:1 },
+{ s:"Physics",q:"The dimensional formula of velocity is:",o:["[LT⁻¹]","[LT⁻²]","[MLT⁻¹]","[L²T⁻¹]"],a:0 },
+{ s:"Chemistry",q:"Atomic number is equal to the number of:",o:["Neutrons","Protons","Nucleons","Shells"],a:1 },
+{ s:"Chemistry",q:"Which of the following is a noble gas?",o:["Oxygen","Nitrogen","Neon","Hydrogen"],a:2 },
+{ s:"Mathematics",q:"What is the derivative of x²?",o:["x","2x","x³","2"],a:1 },
+{ s:"Mathematics",q:"The value of sin 90° is:",o:["0","1","-1","1/2"],a:1 }
+];
+
+let current=0;
+let answers={};
+let reviews={};
+let time=180*60;
+let interval;
+let finished=false;
+
+function startTest(){
+let name=document.getElementById("student").value.trim();
+if(!name){alert("Please enter your name");return}
+document.getElementById("home").classList.add("hidden");
+document.getElementById("exam").classList.remove("hidden");
+document.getElementById("studentName").innerText="Student: "+name;
+showQuestion();
+makePalette();
+interval=setInterval(()=>{
+time--;
+let m=Math.floor(time/60),s=time%60;
+document.getElementById("timer").innerText=
+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+if(time<=0)submitTest();
+},1000);
+}
+
+function showQuestion(){
+let q=questions[current];
+document.getElementById("subject").innerText=q.s;
+document.getElementById("number").innerText=
+"Question "+(current+1)+" of "+questions.length;
+document.getElementById("question").innerText=q.q;
+let html="";
+q.o.forEach((op,i)=>{
+html+=`<label class="option">
+<input type="radio" name="answer" value="${i}"
+${answers[current]===i?"checked":""}
+onchange="selectAnswer(${i})"> ${op}
+</label>`;
+});
+document.getElementById("options").innerHTML=html;
+}
+
+function selectAnswer(i){
+answers[current]=i;
+makePalette();
+}
+function clearAnswer(){
+delete answers[current];
+showQuestion();
+makePalette();
+}
+function markReview(){
+reviews[current]=!reviews[current];
+makePalette();
+}
+function next(){
+if(current<questions.length-1){current++;showQuestion()}
+}
+function previous(){
+if(current>0){current--;showQuestion()}
+}
+function goTo(i){
+current=i;showQuestion();
+}
+function makePalette(){
+let html="";
+questions.forEach((q,i)=>{
+let cls=answers[i]!==undefined?"answered":reviews[i]?"review":"";
+html+=`<button class="${cls}" onclick="goTo(${i})">${i+1}</button>`;
+});
+document.getElementById("palette").innerHTML=html;
+}
+function submitTest(){
+if(finished)return;
+if(!confirm("Are you sure you want to submit the exam?"))return;
+finished=true;
+clearInterval(interval);
+let correct=0,wrong=0,unanswered=0;
+questions.forEach((q,i)=>{
+if(answers[i]===undefined)unanswered++;
+else if(answers[i]===q.a)correct++;
+else wrong++;
+});
+let score=correct*4-wrong;
+document.getElementById("exam").classList.add("hidden");
+document.getElementById("result").classList.remove("hidden");
+document.getElementById("score").innerText="Score: "+score+" / "+(questions.length*4);
+document.getElementById("correct").innerText="Correct: "+correct;
+document.getElementById("wrong").innerText="Incorrect: "+wrong;
+document.getElementById("unanswered").innerText="Unanswered: "+unanswered;
+document.getElementById("studentResult").innerText=
+"Student: "+document.getElementById("student").value;
+}
+</script>
 </body>
 </html>
