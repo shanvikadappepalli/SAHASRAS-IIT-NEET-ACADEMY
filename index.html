@@ -4,26 +4,26 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sahasras IIT Academy - JEE Main</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#eef2f8;color:#17213b}
-header{background:#101b45;color:white;padding:18px;text-align:center}
-header h2{margin:5px}
-.container{max-width:800px;margin:auto;padding:15px}
-.card{background:white;padding:18px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ddd}
-button{border:0;border-radius:7px;padding:12px 17px;background:#1749a5;color:white;font-size:15px;margin:5px;cursor:pointer}
+body{margin:0;background:#eef2f8;font-family:Arial;color:#17213b}
+header{background:#101b45;color:white;text-align:center;padding:18px}
+main{max-width:850px;margin:auto;padding:12px}
+.card{background:white;border-radius:12px;padding:17px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+button{border:0;border-radius:7px;padding:12px 16px;background:#1749a5;color:white;margin:4px;cursor:pointer}
 button:disabled{opacity:.4}
-input{margin:10px}
-.timer{font-size:22px;font-weight:bold;color:#d22}
+input[type=text],input[type=number]{padding:13px;width:100%;border:1px solid #aaa;border-radius:7px;font-size:16px}
 .subject{font-weight:bold;color:#1749a5}
-.option{display:block;padding:12px;margin:10px 0;border:1px solid #bbb;border-radius:8px}
+.timer{font-size:24px;color:#d22;font-weight:bold}
+.option{display:block;padding:13px;border:1px solid #ccc;border-radius:8px;margin:10px 0}
 .option:has(input:checked){background:#e5efff;border-color:#1749a5}
 .palette{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-.palette button{margin:0;padding:12px 5px}
+.palette button{margin:0;padding:12px 4px}
 .answered{background:#15945b}
 .review{background:#e69a20}
+.both{background:#7744aa}
 .hidden{display:none}
 .small{font-size:13px;color:#666}
 </style>
@@ -31,18 +31,21 @@ input{margin:10px}
 <body>
 <header>
 <h2>SAHASRAS IIT ACADEMY</h2>
-<p>JEE MAIN ONLINE GRAND TEST</p>
+<p>JEE MAIN GRAND TEST</p>
 </header>
+<main>
 
-<div class="container">
 <div id="home" class="card">
 <h2>Welcome Student!</h2>
 <p>Examination: JEE Main</p>
-<p>Questions: 6 Demo Questions</p>
+<p>Physics: 25 Questions</p>
+<p>Chemistry: 25 Questions</p>
+<p>Mathematics: 25 Questions</p>
+<p>Total: 75 Questions | 300 Marks</p>
 <p>Duration: 180 Minutes</p>
-<p>Marking: +4 correct, -1 incorrect</p>
-<input id="student" placeholder="Enter Student Name" style="padding:12px;width:90%">
-<br>
+<p>MCQ: +4 / -1 | Integer: +4 / 0</p>
+<input id="student" placeholder="Enter Student Name">
+<br><br>
 <button onclick="startTest()">START EXAM</button>
 </div>
 
@@ -50,14 +53,21 @@ input{margin:10px}
 <div class="card">
 <div id="studentName"></div>
 <div class="timer" id="timer">180:00</div>
-<div class="small">Time Remaining</div>
+<p class="small">Time Remaining</p>
+<p id="progress"></p>
 </div>
 
 <div class="card">
-<div id="subject" class="subject"></div>
+<div class="subject" id="subject"></div>
 <p id="number"></p>
+<p id="type"></p>
 <h3 id="question"></h3>
 <div id="options"></div>
+<div id="integerBox" class="hidden">
+<label>Enter your numerical answer:</label>
+<input type="number" id="integerAnswer" step="1" placeholder="Enter integer answer">
+<button onclick="saveInteger()">Save Answer</button>
+</div>
 <button onclick="clearAnswer()">Clear Response</button>
 <button onclick="markReview()">Mark for Review</button>
 </div>
@@ -69,124 +79,267 @@ input{margin:10px}
 
 <div class="card">
 <h3>Question Palette</h3>
-<p class="small">Green = Answered | Orange = Review</p>
+<p class="small">Green: Answered | Orange: Review | Purple: Answered + Review</p>
 <div class="palette" id="palette"></div>
 </div>
+
 <button style="background:#c62828;width:100%" onclick="submitTest()">SUBMIT EXAM</button>
 </div>
 
 <div id="result" class="card hidden">
-<h2>Examination Result</h2>
+<h2>JEE MAIN RESULT</h2>
 <h1 id="score"></h1>
 <p id="correct"></p>
 <p id="wrong"></p>
 <p id="unanswered"></p>
+<hr>
+<h3>Subject-wise Marks</h3>
+<p id="physics"></p>
+<p id="chemistry"></p>
+<p id="maths"></p>
 <p id="studentResult"></p>
 <button onclick="location.reload()">Back to Home</button>
 </div>
-</div>
+</main>
 
 <script>
-const questions=[
-{ s:"Physics",q:"What is the SI unit of force?",o:["Joule","Newton","Watt","Pascal"],a:1 },
-{ s:"Physics",q:"The dimensional formula of velocity is:",o:["[LT⁻¹]","[LT⁻²]","[MLT⁻¹]","[L²T⁻¹]"],a:0 },
-{ s:"Chemistry",q:"Atomic number is equal to the number of:",o:["Neutrons","Protons","Nucleons","Shells"],a:1 },
-{ s:"Chemistry",q:"Which of the following is a noble gas?",o:["Oxygen","Nitrogen","Neon","Hydrogen"],a:2 },
-{ s:"Mathematics",q:"What is the derivative of x²?",o:["x","2x","x³","2"],a:1 },
-{ s:"Mathematics",q:"The value of sin 90° is:",o:["0","1","-1","1/2"],a:1 }
-];
+// Question format:
+// Subject, Type, Question, Options, Correct answer
 
-let current=0;
-let answers={};
-let reviews={};
-let time=180*60;
-let interval;
-let finished=false;
+const Q=[];
+
+function mc(s,q,o,a){
+ Q.push({s,t:"MCQ",q,o,a});
+}
+function num(s,q,a){
+ Q.push({s,t:"INTEGER",q,a});
+}
+
+// PHYSICS - 20 MCQ
+
+mc("Physics","SI unit of force?",["Joule","Newton","Watt","Pascal"],1);
+mc("Physics","Dimensional formula of velocity?",["LT^-1","LT^-2","MLT^-1","L^2T^-1"],0);
+mc("Physics","Slope of velocity-time graph gives:",["Distance","Acceleration","Force","Momentum"],1);
+mc("Physics","Value of acceleration due to gravity near Earth?",["9.8 m/s²","98 m/s²","1 m/s²","0"],0);
+mc("Physics","SI unit of electric charge?",["Ampere","Volt","Coulomb","Ohm"],2);
+mc("Physics","Ohm's law is:",["V=IR","P=VI","F=ma","Q=It²"],0);
+mc("Physics","Which is a scalar quantity?",["Force","Velocity","Displacement","Speed"],3);
+mc("Physics","Energy stored in a capacitor is:",["CV²","1/2 CV²","2CV","CV/2"],1);
+mc("Physics","SI unit of magnetic field?",["Tesla","Weber","Henry","Farad"],0);
+mc("Physics","Frequency is measured in:",["Metre","Hertz","Newton","Joule"],1);
+mc("Physics","In a series circuit, which remains same?",["Voltage","Current","Resistance","Power"],1);
+mc("Physics","The focal length of a plane mirror is:",["Zero","Infinite","One metre","Negative"],1);
+mc("Physics","Photoelectric effect supports the:",["Wave nature only","Particle nature of light","Sound nature","Magnetic nature"],1);
+mc("Physics","Which particle has negative charge?",["Proton","Neutron","Electron","Alpha particle"],2);
+mc("Physics","SI unit of power?",["Joule","Watt","Newton","Volt"],1);
+mc("Physics","In SHM, acceleration is proportional to:",["Velocity","Displacement","Time","Mass only"],1);
+mc("Physics","A transformer works on:",["DC only","AC only","Both AC and DC","Static charge"],1);
+mc("Physics","The resistance of an ideal ammeter is:",["Infinite","Zero","Very high","One ohm"],1);
+mc("Physics","Which lens converges parallel rays?",["Concave","Convex","Plane glass","None"],1);
+mc("Physics","The de Broglie wavelength is:",["h/p","hp","p/h","h+p"],0);
+
+// PHYSICS - 5 INTEGER
+
+num("Physics","A body starts from rest and accelerates at 2 m/s² for 5 s. Find its final speed in m/s.",10);
+num("Physics","A 2 kg body moves at 3 m/s. Find its kinetic energy in joules.",9);
+num("Physics","A 4 ohm resistor is connected to 12 V. Find current in amperes.",3);
+num("Physics","Find the frequency in Hz if time period is 0.5 seconds.",2);
+num("Physics","How many protons are present in a helium nucleus?",2);
+
+// CHEMISTRY - 20 MCQ
+
+mc("Chemistry","Atomic number is equal to number of:",["Neutrons","Protons","Nucleons","Shells"],1);
+mc("Chemistry","Which is a noble gas?",["Oxygen","Nitrogen","Neon","Hydrogen"],2);
+mc("Chemistry","pH of neutral water at 25°C is:",["0","7","14","1"],1);
+mc("Chemistry","Avogadro number is approximately:",["6.022×10²³","3×10⁸","9.8","1.6×10^-19"],0);
+mc("Chemistry","Hybridisation of carbon in methane:",["sp","sp²","sp³","dsp²"],2);
+mc("Chemistry","Which bond is formed by sharing electrons?",["Ionic","Covalent","Metallic","Hydrogen"],1);
+mc("Chemistry","Oxidation number of oxygen in most compounds:",["+2","-2","+1","0"],1);
+mc("Chemistry","Which is an alkali metal?",["Sodium","Calcium","Aluminium","Chlorine"],0);
+mc("Chemistry","The strongest intermolecular force among these is:",["London force","Hydrogen bonding","Dipole force","None"],1);
+mc("Chemistry","Which gas is evolved when an acid reacts with a carbonate?",["Oxygen","Hydrogen","Carbon dioxide","Nitrogen"],2);
+mc("Chemistry","IUPAC name of CH3CH2OH:",["Methanol","Ethanol","Propanol","Ethanal"],1);
+mc("Chemistry","Which element has the highest electronegativity?",["Oxygen","Fluorine","Chlorine","Nitrogen"],1);
+mc("Chemistry","The catalyst used in Haber process is:",["Iron","Nickel","Platinum","Copper"],0);
+mc("Chemistry","Which is a strong acid?",["CH3COOH","HCl","H2CO3","H2O"],1);
+mc("Chemistry","Number of orbitals in a p-subshell:",["1","3","5","7"],1);
+mc("Chemistry","Which of these is a thermoplastic?",["Bakelite","PVC","Melamine","None"],1);
+mc("Chemistry","The oxidation state of Mn in KMnO4:",["+2","+4","+7","+6"],2);
+mc("Chemistry","Which is an example of a colligative property?",["Viscosity","Osmotic pressure","Colour","Density"],1);
+mc("Chemistry","Which gas turns lime water milky?",["Oxygen","CO2","Hydrogen","Nitrogen"],1);
+mc("Chemistry","The functional group in aldehydes is:",["-OH","-CHO","-COOH","-NH2"],1);
+
+// CHEMISTRY - 5 INTEGER
+
+num("Chemistry","How many atoms are present in one molecule of H2SO4?",7);
+num("Chemistry","What is the atomic number of sodium?",11);
+num("Chemistry","How many moles are present in 18 g of water? (Molar mass = 18 g/mol)",1);
+num("Chemistry","What is the pH of 0.01 M HCl, assuming complete dissociation?",2);
+num("Chemistry","How many sigma bonds are present in ethane (C2H6)?",7);
+
+// MATHEMATICS - 20 MCQ
+
+mc("Mathematics","Derivative of x² is:",["x","2x","x³","2"],1);
+mc("Mathematics","Value of sin 90°:",["0","1","-1","1/2"],1);
+mc("Mathematics","Sum of first n natural numbers:",["n²","n(n+1)/2","n(n-1)","2n"],1);
+mc("Mathematics","Value of log₁₀ 100:",["1","2","10","100"],1);
+mc("Mathematics","Roots of x²-5x+6=0 are:",["1,6","2,3","-2,-3","1,5"],1);
+mc("Mathematics","The value of cos 0°:",["0","1","-1","1/2"],1);
+mc("Mathematics","Distance between (0,0) and (3,4):",["3","4","5","7"],2);
+mc("Mathematics","Determinant of [[1,0],[0,1]]:",["0","1","2","-1"],1);
+mc("Mathematics","Integral of 1 dx:",["1","x+C","x²+C","0"],1);
+mc("Mathematics","Slope of a line parallel to x-axis:",["0","1","Infinite","-1"],0);
+mc("Mathematics","Value of 3!:",["3","6","9","12"],1);
+mc("Mathematics","Number of subsets of a set with 3 elements:",["3","6","8","9"],2);
+mc("Mathematics","tan 45° is:",["0","1","√3","1/√3"],1);
+mc("Mathematics","The centre of circle x²+y²=25 is:",["(5,0)","(0,5)","(0,0)","(5,5)"],2);
+mc("Mathematics","Common ratio of 2, 6, 18, 54:",["2","3","4","6"],1);
+mc("Mathematics","If A={1,2} and B={2,3}, A∩B is:",["{1}","{2}","{3}","{1,2,3}"],1);
+mc("Mathematics","The value of i² is:",["1","-1","i","0"],1);
+mc("Mathematics","The order of a 2×3 matrix is:",["3×2","2×3","2×2","3×3"],1);
+mc("Mathematics","The value of sin²θ + cos²θ is:",["0","1","2","tan θ"],1);
+mc("Mathematics","If f(x)=2x+3, f(2) is:",["5","6","7","8"],2);
+
+// MATHEMATICS - 5 INTEGER
+
+num("Mathematics","Find the value of 5!.",120);
+num("Mathematics","If x+7=15, find x.",8);
+num("Mathematics","Find the sum of roots of x²-7x+10=0.",7);
+num("Mathematics","Find the value of 2³ × 3.",24);
+num("Mathematics","Find the determinant of [[2,0],[0,3]].",6);
+
+let current=0,answers={},reviews={};
+let time=180*60,finished=false,interval;
+let started=false;
 
 function startTest(){
-let name=document.getElementById("student").value.trim();
-if(!name){alert("Please enter your name");return}
-document.getElementById("home").classList.add("hidden");
-document.getElementById("exam").classList.remove("hidden");
-document.getElementById("studentName").innerText="Student: "+name;
-showQuestion();
-makePalette();
-interval=setInterval(()=>{
-time--;
-let m=Math.floor(time/60),s=time%60;
-document.getElementById("timer").innerText=
-String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
-if(time<=0)submitTest();
-},1000);
+ let name=document.getElementById("student").value.trim();
+ if(!name){alert("దయచేసి విద్యార్థి పేరు నమోదు చేయండి");return}
+ if(started)return;
+ started=true;
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("exam").classList.remove("hidden");
+ document.getElementById("studentName").innerText="Student: "+name;
+ showQuestion();
+ makePalette();
+ interval=setInterval(()=>{
+  time--;
+  let m=Math.floor(time/60),s=time%60;
+  document.getElementById("timer").innerText=
+  String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  if(time<=0)submitTest(true);
+ },1000);
 }
 
 function showQuestion(){
-let q=questions[current];
-document.getElementById("subject").innerText=q.s;
-document.getElementById("number").innerText=
-"Question "+(current+1)+" of "+questions.length;
-document.getElementById("question").innerText=q.q;
-let html="";
-q.o.forEach((op,i)=>{
-html+=`<label class="option">
-<input type="radio" name="answer" value="${i}"
-${answers[current]===i?"checked":""}
-onchange="selectAnswer(${i})"> ${op}
-</label>`;
-});
-document.getElementById("options").innerHTML=html;
+ let q=Q[current];
+ document.getElementById("subject").innerText=q.s;
+ document.getElementById("number").innerText=
+ "Question "+(current+1)+" of "+Q.length;
+ document.getElementById("progress").innerText=
+ "Answered: "+Object.keys(answers).length+" / 75";
+ document.getElementById("type").innerText=
+ q.t==="MCQ"?"Section A - MCQ":"Section B - Integer Type";
+ document.getElementById("question").innerText=q.q;
+
+ let opt=document.getElementById("options");
+ let box=document.getElementById("integerBox");
+
+ if(q.t==="MCQ"){
+  opt.classList.remove("hidden");
+  box.classList.add("hidden");
+  opt.innerHTML=q.o.map((v,i)=>
+  `<label class="option">
+  <input type="radio" name="answer" value="${i}"
+  ${answers[current]===i?"checked":""}
+  onchange="selectAnswer(${i})"> ${String.fromCharCode(65+i)}. ${v}
+  </label>`).join("");
+ }else{
+  opt.classList.add("hidden");
+  box.classList.remove("hidden");
+  document.getElementById("integerAnswer").value=
+  answers[current]===undefined?"":answers[current];
+ }
+ makePalette();
 }
 
 function selectAnswer(i){
-answers[current]=i;
-makePalette();
+ answers[current]=i;
+ makePalette();
+}
+function saveInteger(){
+ let v=document.getElementById("integerAnswer").value.trim();
+ if(v===""){delete answers[current]}
+ else{answers[current]=Number(v)}
+ makePalette();
 }
 function clearAnswer(){
-delete answers[current];
-showQuestion();
-makePalette();
+ delete answers[current];
+ showQuestion();
 }
 function markReview(){
-reviews[current]=!reviews[current];
-makePalette();
+ reviews[current]=!reviews[current];
+ makePalette();
 }
 function next(){
-if(current<questions.length-1){current++;showQuestion()}
+ if(Q[current].t==="INTEGER")saveInteger();
+ if(current<Q.length-1){current++;showQuestion()}
 }
 function previous(){
-if(current>0){current--;showQuestion()}
+ if(Q[current].t==="INTEGER")saveInteger();
+ if(current>0){current--;showQuestion()}
 }
 function goTo(i){
-current=i;showQuestion();
+ if(Q[current].t==="INTEGER")saveInteger();
+ current=i;showQuestion();
 }
 function makePalette(){
-let html="";
-questions.forEach((q,i)=>{
-let cls=answers[i]!==undefined?"answered":reviews[i]?"review":"";
-html+=`<button class="${cls}" onclick="goTo(${i})">${i+1}</button>`;
-});
-document.getElementById("palette").innerHTML=html;
+ let html="";
+ Q.forEach((q,i)=>{
+  let cls=answers[i]!==undefined?
+   (reviews[i]?"both":"answered"):
+   (reviews[i]?"review":"");
+  html+=`<button class="${cls}" onclick="goTo(${i})">${i+1}</button>`;
+ });
+ document.getElementById("palette").innerHTML=html;
+ document.getElementById("progress").innerText=
+ "Answered: "+Object.keys(answers).length+" / 75";
 }
-function submitTest(){
-if(finished)return;
-if(!confirm("Are you sure you want to submit the exam?"))return;
-finished=true;
-clearInterval(interval);
-let correct=0,wrong=0,unanswered=0;
-questions.forEach((q,i)=>{
-if(answers[i]===undefined)unanswered++;
-else if(answers[i]===q.a)correct++;
-else wrong++;
-});
-let score=correct*4-wrong;
-document.getElementById("exam").classList.add("hidden");
-document.getElementById("result").classList.remove("hidden");
-document.getElementById("score").innerText="Score: "+score+" / "+(questions.length*4);
-document.getElementById("correct").innerText="Correct: "+correct;
-document.getElementById("wrong").innerText="Incorrect: "+wrong;
-document.getElementById("unanswered").innerText="Unanswered: "+unanswered;
-document.getElementById("studentResult").innerText=
-"Student: "+document.getElementById("student").value;
+
+function submitTest(auto=false){
+ if(finished)return;
+ if(Q[current].t==="INTEGER")saveInteger();
+ if(!auto&&!confirm("పరీక్షను Submit చేయాలా?"))return;
+ finished=true;
+ clearInterval(interval);
+ let total=0,correct=0,wrong=0,unanswered=0;
+ let stats={
+  Physics:{marks:0,correct:0,wrong:0,unanswered:0},
+  Chemistry:{marks:0,correct:0,wrong:0,unanswered:0},
+  Mathematics:{marks:0,correct:0,wrong:0,unanswered:0}
+ };
+ Q.forEach((q,i)=>{
+  let st=stats[q.s];
+  if(answers[i]===undefined){
+   unanswered++;st.unanswered++;
+  }else if(answers[i]===q.a){
+   correct++;st.correct++;st.marks+=4;total+=4;
+  }else{
+   wrong++;st.wrong++;
+   if(q.t==="MCQ"){total-=1;st.marks-=1}
+  }
+ });
+ document.getElementById("exam").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("score").innerText="Score: "+total+" / 300";
+ document.getElementById("correct").innerText="Correct: "+correct;
+ document.getElementById("wrong").innerText="Incorrect: "+wrong;
+ document.getElementById("unanswered").innerText="Unanswered: "+unanswered;
+ document.getElementById("physics").innerText="Physics: "+stats.Physics.marks+" / 100";
+ document.getElementById("chemistry").innerText="Chemistry: "+stats.Chemistry.marks+" / 100";
+ document.getElementById("maths").innerText="Mathematics: "+stats.Mathematics.marks+" / 100";
+ document.getElementById("studentResult").innerText=
+ "Student: "+document.getElementById("student").value;
 }
 </script>
 </body>
